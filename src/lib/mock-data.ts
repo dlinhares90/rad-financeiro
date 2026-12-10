@@ -899,3 +899,45 @@ export function gerarConta(seq: number, responsavel: string): Conta {
     problemas: [],
   };
 }
+
+/**
+ * Glosa e prazo de pagamento por convênio (simulados, ordem de grandeza de mercado).
+ * glosa = % do valor apresentado glosado na 1ª análise; recuperado = % revertido em recurso.
+ */
+export const INDICADORES_CONVENIO: Record<
+  string,
+  { glosa: number; recuperado: number; prazoEnvio: number }
+> = {
+  Unimed: { glosa: 4.8, recuperado: 61, prazoEnvio: 10 },
+  Particular: { glosa: 0.6, recuperado: 90, prazoEnvio: 5 },
+  "Bradesco Saúde": { glosa: 6.2, recuperado: 54, prazoEnvio: 15 },
+  CASSI: { glosa: 3.9, recuperado: 66, prazoEnvio: 20 },
+  "Saúde Moinhos": { glosa: 2.1, recuperado: 78, prazoEnvio: 10 },
+  "Sul América": { glosa: 5.5, recuperado: 58, prazoEnvio: 15 },
+  Cabergs: { glosa: 4.1, recuperado: 63, prazoEnvio: 20 },
+  "Saúde Caixa": { glosa: 3.4, recuperado: 70, prazoEnvio: 20 },
+  Amil: { glosa: 7.3, recuperado: 49, prazoEnvio: 15 },
+  SUS: { glosa: 8.9, recuperado: 35, prazoEnvio: 30 },
+};
+
+/** Meta institucional de dias entre a alta e o envio da conta ao convênio. */
+export const META_DIAS_ALTA_ENVIO = 10;
+
+/** Data da alta: fim do período de internação ("DD/MM/AAAA - DD/MM/AAAA"). */
+export const dataAlta = (c: Conta) => parseDataBR(c.internacao.split(" - ")[1] ?? c.internacao);
+
+/** Data da última movimentação: desde quando a conta está na etapa atual. */
+export const dataUltimaMov = (c: Conta) =>
+  parseDataBR(c.historico[c.historico.length - 1]?.data ?? formatarData(HOJE));
+
+export const diasDesde = (d: Date) =>
+  Math.max(0, Math.round((HOJE.getTime() - inicioDoDia(d).getTime()) / 86400000));
+
+/** "R$ 1,2 mi", "R$ 840 mil", "R$ 950": valor compacto para KPIs e tabelas densas. */
+export const formatBRLCompacto = (v: number) => {
+  if (Math.abs(v) >= 1e6)
+    return `R$ ${(v / 1e6).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} mi`;
+  if (Math.abs(v) >= 1e3)
+    return `R$ ${(v / 1e3).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil`;
+  return formatBRL(v);
+};

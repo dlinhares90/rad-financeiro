@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, BellRing, LayoutDashboard, LogOut, Settings, Columns3 } from "lucide-react";
+import { Bell, BellRing, LayoutDashboard, Target, LogOut, Settings, Columns3 } from "lucide-react";
 import type { ReactNode } from "react";
 import { ContaDetalhesDialog } from "@/components/ContaDetalhesDialog";
 import { LogoHMV } from "@/components/LogoHMV";
@@ -21,8 +21,9 @@ import {
 } from "@/components/ui/select";
 
 const nav = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/", label: "Visão geral", icon: LayoutDashboard },
   { to: "/fluxo-de-contas", label: "Fluxo de Contas", icon: Columns3 },
+  { to: "/produtividade", label: "Produtividade e metas", icon: Target },
   { to: "/gestao-de-alertas", label: "Gestão de Alertas", icon: BellRing, soAdmin: true },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const satisfies readonly {

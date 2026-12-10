@@ -91,6 +91,11 @@
   --stage-3: oklch(0.77 0.16 78);
   --stage-4: oklch(0.68 0.19 40);
   --stage-5: oklch(0.63 0.15 155);
+  /* Rampa ordinal (azul) para dias desde a alta: validada com o validate_palette --ordinal. */
+  --aging-1: #84b9f3;
+  --aging-2: #338ced;
+  --aging-3: #1b64be;
+  --aging-4: #0e3d7e;
   --honorario: oklch(0.55 0.2 300);
   --honorario-soft: oklch(0.96 0.03 300);
   --honorario-foreground: oklch(0.45 0.18 300);
