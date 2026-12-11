@@ -59,7 +59,10 @@ const novoId = () => Math.random().toString(36).slice(2, 8);
 
 function ConfiguracoesPage() {
   return (
-    <AppShell title="Configurações">
+    <AppShell
+      title="Configurações"
+      sub="Usuários, setores e em quais etapas da esteira cada setor pode atuar."
+    >
       <div className="p-4 md:p-6">
         <Tabs defaultValue="usuarios">
           <TabsList>

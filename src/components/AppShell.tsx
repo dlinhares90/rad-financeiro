@@ -1,8 +1,17 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Bell, BellRing, LayoutDashboard, Target, LogOut, Settings, Columns3 } from "lucide-react";
+import {
+  Bell,
+  BellRing,
+  Columns3,
+  Database,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+  Target,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { ContaDetalhesDialog } from "@/components/ContaDetalhesDialog";
-import { LogoHMV } from "@/components/LogoHMV";
+import { HOJE, nivelPrazo } from "@/lib/mock-data";
 import { useAppStore } from "@/lib/app-store";
 import {
   DropdownMenu,
@@ -33,8 +42,46 @@ const nav = [
   soAdmin?: boolean;
 }[];
 
-export function AppShell({ title, children }: { title: string; children: ReactNode }) {
+/** Marca no padrão do Jornada Cirúrgica: bloco azul arredondado com o cata-vento e o eixo em laranja. */
+function Marca() {
+  return (
+    <div className="flex items-center gap-3 px-2">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true" className="shrink-0">
+        <rect width="36" height="36" rx="9" fill="#0a5190" />
+        <g fill="#fff">
+          <path d="M18 18 L18 7 Q23 10.5 18 18 Z" />
+          <path d="M18 18 L29 18 Q25.5 23 18 18 Z" />
+          <path d="M18 18 L18 29 Q13 25.5 18 18 Z" />
+          <path d="M18 18 L7 18 Q10.5 13 18 18 Z" />
+        </g>
+        <circle cx="18" cy="18" r="2.6" fill="#ff8310" />
+      </svg>
+      <div className="leading-tight">
+        <p className="font-medium text-primary">HMV Financeiro</p>
+        <p className="text-xs text-muted-foreground">Ciclo da conta hospitalar</p>
+      </div>
+    </div>
+  );
+}
+
+const hojeExtenso = () =>
+  HOJE.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+
+export function AppShell({
+  title,
+  crumb,
+  sub,
+  children,
+}: {
+  title: string;
+  /** Linha pequena em maiúsculas acima do título; padrão: a data de hoje. */
+  crumb?: string | undefined;
+  /** Uma frase sob o título dizendo para que serve a tela. */
+  sub?: ReactNode;
+  children: ReactNode;
+}) {
   const {
+    contas,
     usuarioAtual,
     usuarios,
     setUsuarioAtual,
@@ -48,6 +95,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const navigate = useNavigate();
   const naoLidas = notificacoes.filter((n) => !n.lida).length;
+  const vencidas = contas.filter((c) => nivelPrazo(c) === "vencido").length;
   const setor = setores.find((s) => s.id === usuarioAtual.setorId)?.nome ?? "—";
   const iniciais = usuarioAtual.nome
     .split(" ")
@@ -56,59 +104,62 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
     .join("");
 
   return (
-    <div className="flex min-h-screen w-full bg-canvas">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col bg-navy text-navy-foreground md:flex">
-        <div className="flex h-[74px] items-center gap-3 border-b border-navy-border px-6">
-          <LogoHMV className="size-9 shrink-0 text-navy-foreground" />
-          <div className="leading-none">
-            <div className="font-serif text-sm font-semibold tracking-[0.16em]">MOINHOS</div>
-            <div className="mt-1 font-serif text-[10px] tracking-[0.24em] text-navy-foreground/70">
-              DE VENTO
-            </div>
-          </div>
-        </div>
-
-        <nav className="flex-1 px-3 py-5">
-          <div className="px-3 pb-2 text-[11px] font-medium tracking-wide text-navy-foreground/50">
-            Menu
-          </div>
+    <div className="min-h-screen w-full bg-background md:flex">
+      <aside className="flex flex-col gap-6 border-b bg-sidebar p-4 md:sticky md:top-0 md:h-dvh md:w-64 md:shrink-0 md:border-b-0 md:border-r">
+        <Marca />
+        <nav aria-label="Navegação" className="flex flex-wrap gap-1 md:flex-col">
           {nav
             .filter((item) => !("soAdmin" in item) || podeGerirAlertas)
             .map((item) => {
-              const active = pathname === item.to;
+              const ativo = pathname === item.to;
+              const badge = item.to === "/fluxo-de-contas" && vencidas > 0 ? vencidas : null;
               return (
                 <Link
                   key={item.to}
                   to={item.to}
-                  className={`mb-1 flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
-                    active
-                      ? "bg-navy-active font-medium text-navy-foreground"
-                      : "text-navy-foreground/70 hover:bg-navy-active/50 hover:text-navy-foreground"
+                  aria-current={ativo ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors hover:bg-accent ${
+                    ativo ? "bg-accent font-medium text-accent-foreground" : "text-foreground/80"
                   }`}
                 >
-                  <item.icon className="size-4" />
-                  {item.label}
+                  <item.icon className="size-4" aria-hidden="true" />
+                  <span className="flex-1">{item.label}</span>
+                  {badge && (
+                    <span
+                      className="rounded-full bg-destaque px-2 text-xs font-medium text-white"
+                      aria-label={`${badge} contas vencidas`}
+                      title={`${badge} contas com prazo de envio vencido`}
+                    >
+                      {badge}
+                    </span>
+                  )}
                 </Link>
               );
             })}
         </nav>
 
-        <div className="border-t border-navy-border px-3 py-4">
-          <button className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-navy-foreground/70 transition-colors hover:bg-navy-active/50">
-            <LogOut className="size-4" /> Sair
-          </button>
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col md:ml-60">
-        <header className="sticky top-0 z-10 flex h-[74px] flex-wrap items-center gap-3 border-b border-border bg-card px-4 md:px-6">
-          <h1 className="min-w-0 flex-1 truncate text-lg font-semibold text-foreground md:text-xl">
-            {title}
-          </h1>
-
-          <div className="flex items-center gap-2 md:gap-3">
+        <div className="mt-auto hidden space-y-3 md:block">
+          <div className="flex items-start gap-2 rounded-lg border px-3 py-2 text-xs text-muted-foreground">
+            <Database className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <div className="min-w-0">
+              <p className="font-medium text-foreground">Protótipo · dados simulados</p>
+              <p>Volumes calibrados pelo INST_SML</p>
+            </div>
+          </div>
+          <div className="space-y-2 rounded-lg bg-muted p-3">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
+                {iniciais}
+              </span>
+              <div className="min-w-0 leading-tight">
+                <p className="truncate text-sm font-medium">{usuarioAtual.nome}</p>
+                <p className="truncate text-xs text-muted-foreground">
+                  {setor} · {usuarioAtual.perfil}
+                </p>
+              </div>
+            </div>
             <Select value={usuarioAtual.id} onValueChange={setUsuarioAtual}>
-              <SelectTrigger className="h-9 w-[210px] text-xs" aria-label="Simular usuário">
+              <SelectTrigger className="h-8 w-full bg-card text-xs" aria-label="Simular usuário">
                 <SelectValue placeholder="Simular usuário" />
               </SelectTrigger>
               <SelectContent>
@@ -119,16 +170,32 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <button className="flex w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent">
+            <LogOut className="size-3.5" aria-hidden="true" /> Sair
+          </button>
+        </div>
+      </aside>
 
-            <span className="hidden rounded-full bg-secondary px-3 py-1.5 text-xs font-medium text-secondary-foreground sm:inline">
-              {usuarioAtual.perfil}
-            </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-start justify-between gap-4 px-4 pt-6 md:px-6 md:pt-8">
+          <div className="min-w-0 space-y-1">
+            <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+              {crumb ?? hojeExtenso()}
+            </p>
+            <h1 className="text-3xl font-medium tracking-tight">{title}</h1>
+            {sub && <div className="max-w-[75ch] text-sm text-muted-foreground">{sub}</div>}
+          </div>
 
+          <div className="flex items-center gap-2">
             <DropdownMenu onOpenChange={(o) => o && marcarNotificacoesLidas()}>
-              <DropdownMenuTrigger className="relative grid size-9 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary">
-                <Bell className="size-5" />
+              <DropdownMenuTrigger
+                className="relative grid size-9 place-items-center rounded-full border bg-card text-muted-foreground transition-colors hover:bg-accent"
+                aria-label="Notificações"
+              >
+                <Bell className="size-4" />
                 {naoLidas > 0 && (
-                  <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-danger" />
+                  <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destaque" />
                 )}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-80">
@@ -144,7 +211,7 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                       className={`flex-col items-start gap-0.5 ${n.contaId ? "cursor-pointer" : ""}`}
                       onSelect={() => n.contaId && abrirConta(n.contaId)}
                     >
-                      <span className="text-xs font-semibold">{n.titulo}</span>
+                      <span className="text-xs font-medium">{n.titulo}</span>
                       <span className="text-xs text-muted-foreground">{n.descricao}</span>
                       <span className="text-[10px] text-muted-foreground/70">
                         {n.data}
@@ -166,13 +233,9 @@ export function AppShell({ title, children }: { title: string; children: ReactNo
                 )}
               </DropdownMenuContent>
             </DropdownMenu>
-
-            <div
-              className="grid size-9 place-items-center rounded-full bg-navy text-xs font-semibold text-navy-foreground"
-              title={`${usuarioAtual.nome} — ${setor}`}
-            >
-              {iniciais}
-            </div>
+            <span className="rounded-full border px-3 py-1 text-xs text-muted-foreground">
+              Protótipo · dados simulados
+            </span>
           </div>
         </header>
 

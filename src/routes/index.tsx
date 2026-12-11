@@ -4,6 +4,8 @@ import {
   AlertTriangle,
   ArrowRight,
   CalendarClock,
+  CalendarRange,
+  CheckCircle2,
   ChevronRight,
   Clock,
   FilterX,
@@ -24,13 +26,6 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useAppStore } from "@/lib/app-store";
 import {
   CONVENIOS,
@@ -90,7 +85,7 @@ const fmtPct = (n: number) => `${n.toLocaleString("pt-BR", { maximumFractionDigi
 const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 function VisaoGeralPage() {
-  const { contas, abrirConta, usuarioAtual } = useAppStore();
+  const { contas, abrirConta } = useAppStore();
   const navigate = useNavigate();
 
   const [unidade, setUnidade] = useState("todos");
@@ -230,88 +225,111 @@ function VisaoGeralPage() {
     .sort((a, b) => diasParaPrazo(a) - diasParaPrazo(b) || b.valor - a.valor)
     .slice(0, 8);
 
-  const hojeExtenso = HOJE.toLocaleDateString("pt-BR", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-  });
-  const primeiroNome = usuarioAtual.nome.split(" ")[0];
+  const qtdFiltros = [unidade, convenio, categoria, tipo, periodo].filter(
+    (v) => v !== "todos",
+  ).length;
 
   return (
-    <AppShell title="Visão geral">
-      <div className="space-y-5 p-4 md:p-6">
-        {/* Saudação + contexto */}
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <p className="text-sm text-muted-foreground first-letter:uppercase">{hojeExtenso}</p>
-            <h2 className="text-2xl font-semibold tracking-tight">Olá, {primeiroNome}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {filtradas.length} contas em esteira somando {formatBRL(valorEsteira)}
-              {vencidas.length > 0 && (
-                <>
-                  {" · "}
-                  <span className="font-medium text-danger-foreground">
-                    {vencidas.length} fora do prazo de envio
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-          <p className="text-xs text-muted-foreground">Protótipo · dados simulados</p>
-        </div>
-
+    <AppShell
+      title="Visão geral"
+      sub={
+        <>
+          O que está parado na esteira, o que vence primeiro e onde a conta trava.{" "}
+          <span className="text-foreground">
+            {filtradas.length} contas somando {formatBRL(valorEsteira)}
+          </span>
+          {vencidas.length > 0 && (
+            <span className="font-medium text-bad">
+              {" "}
+              · {vencidas.length} fora do prazo de envio
+            </span>
+          )}
+        </>
+      }
+    >
+      <div className="space-y-6 p-4 md:p-6">
         {/* Filtros: uma linha, acima de tudo que eles afetam */}
-        <div className="card-surface flex flex-wrap items-end gap-3 p-3">
-          <Filtro
-            label="Unidade"
-            value={unidade}
-            onChange={setUnidade}
-            options={HOSPITAIS}
-            rotuloTodos="Todas"
-          />
-          <Filtro
-            label="Convênio"
-            value={convenio}
-            onChange={(v) => {
-              setConvenio(v);
-              setCategoria("todos");
-            }}
-            options={CONVENIOS}
-          />
+        <div
+          className="flex flex-wrap items-center gap-2 rounded-xl border bg-card/60 p-2"
+          role="group"
+          aria-label="Filtros"
+        >
+          <label className="flex items-center gap-2">
+            <CalendarRange className="size-4 text-muted-foreground" aria-hidden="true" />
+            <span className="sr-only">Entrada na esteira</span>
+            <select className={sel} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+              <option value="todos">Qualquer data de entrada</option>
+              <option value="7">Entraram nos últimos 7 dias</option>
+              <option value="30">Entraram nos últimos 30 dias</option>
+              <option value="90">Entraram nos últimos 90 dias</option>
+            </select>
+          </label>
+          <label className="min-w-0">
+            <span className="sr-only">Unidade</span>
+            <select
+              className={`${sel} max-w-60`}
+              value={unidade}
+              onChange={(e) => setUnidade(e.target.value)}
+            >
+              <option value="todos">Todas as unidades</option>
+              {HOSPITAIS.map((h) => (
+                <option key={h} value={h}>
+                  {h}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="min-w-0">
+            <span className="sr-only">Convênio</span>
+            <select
+              className={`${sel} max-w-52`}
+              value={convenio}
+              onChange={(e) => {
+                setConvenio(e.target.value);
+                setCategoria("todos");
+              }}
+            >
+              <option value="todos">Todos os convênios</option>
+              {CONVENIOS.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
           {categorias.length > 0 && (
-            <Filtro
-              label="Categoria"
-              value={categoria}
-              onChange={setCategoria}
-              options={categorias}
-              rotuloTodos="Todas"
+            <Segmento
+              nome="Categoria do convênio"
+              valor={categoria}
+              mudar={setCategoria}
+              opcoes={[["todos", "Todas"], ...categorias.map((c): [string, string] => [c, c])]}
             />
           )}
-          <Filtro
-            label="Tipo de conta"
-            value={tipo}
-            onChange={setTipo}
-            options={["Conta hospitalar", "Honorários médicos"]}
-          />
-          <Filtro
-            label="Entrada na esteira"
-            value={periodo}
-            onChange={setPeriodo}
-            rotuloTodos="Qualquer data"
-            options={["7", "30", "90"]}
-            rotular={(o) => `Últimos ${o} dias`}
+          <Segmento
+            nome="Tipo de conta"
+            valor={tipo}
+            mudar={setTipo}
+            opcoes={[
+              ["todos", "Todas"],
+              ["Conta hospitalar", "Hospitalar"],
+              ["Honorários médicos", "Honorários"],
+            ]}
           />
           {filtrosAtivos && (
-            <Button variant="ghost" size="sm" className="h-9 text-xs" onClick={limparFiltros}>
-              <FilterX className="size-4" /> Limpar filtros
+            <Button variant="ghost" size="sm" className="ml-auto" onClick={limparFiltros}>
+              <FilterX className="size-4" aria-hidden="true" />
+              Limpar ({qtdFiltros})
             </Button>
           )}
         </div>
 
+        <h2 className="text-sm font-medium uppercase tracking-wider text-muted-foreground">
+          Situação agora · {filtradas.length} contas no filtro
+        </h2>
         {/* KPIs */}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <Kpi icon={Wallet} label="Valor em esteira">
-            <p className="font-mono text-3xl font-semibold tracking-tight">
+            <p className="valor text-3xl font-medium tabular-nums">
               {formatBRLCompacto(valorEsteira)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -324,7 +342,7 @@ function VisaoGeralPage() {
             label="Receita em risco de prazo"
             tom={vencidas.length > 0 ? "danger" : proximas.length > 0 ? "warning" : undefined}
           >
-            <p className="font-mono text-3xl font-semibold tracking-tight">
+            <p className="valor text-3xl font-medium tabular-nums">
               {formatBRLCompacto(valorRisco)}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
@@ -341,7 +359,7 @@ function VisaoGeralPage() {
             label="Dias desde a alta (média)"
             tom={diasAltaMedio > META_DIAS_ALTA_ENVIO ? "warning" : undefined}
           >
-            <p className="font-mono text-3xl font-semibold tracking-tight">
+            <p className="valor text-3xl font-medium tabular-nums">
               {fmtDias(diasAltaMedio)}
               <span className="ml-1 text-base font-normal text-muted-foreground">dias</span>
             </p>
@@ -351,7 +369,7 @@ function VisaoGeralPage() {
           </Kpi>
 
           <Kpi icon={TrendingUp} label="Contas faturadas no mês">
-            <p className="font-mono text-3xl font-semibold tracking-tight">
+            <p className="valor text-3xl font-medium tabular-nums">
               {FATURADAS_MES.toLocaleString("pt-BR")}
               <span className="text-base font-normal text-muted-foreground">
                 /{META_MES.toLocaleString("pt-BR")}
@@ -371,9 +389,7 @@ function VisaoGeralPage() {
           </Kpi>
 
           <Kpi icon={Percent} label="Glosa inicial estimada">
-            <p className="font-mono text-3xl font-semibold tracking-tight">
-              {fmtPct(glosaPonderada)}
-            </p>
+            <p className="valor text-3xl font-medium tabular-nums">{fmtPct(glosaPonderada)}</p>
             <p className="mt-1 text-xs text-muted-foreground">
               ≈ {formatBRLCompacto((valorEsteira * glosaPonderada) / 100)} · recuperação média{" "}
               {Math.round(recuperacaoPonderada)}%
@@ -382,7 +398,7 @@ function VisaoGeralPage() {
         </div>
 
         {/* Esteira agora */}
-        <section className="card-surface p-4 md:p-5">
+        <section className="rounded-xl border bg-card p-5 md:p-6">
           <CabecalhoSecao
             titulo="Esteira agora"
             descricao="Contas por etapa, tempo médio parado na etapa atual e vencidas"
@@ -418,7 +434,7 @@ function VisaoGeralPage() {
                         {i + 1}. {e.curto}
                       </span>
                     </div>
-                    <p className="mt-2 font-mono text-2xl font-semibold">{e.qtd}</p>
+                    <p className="mt-2 font-mono text-2xl font-medium">{e.qtd}</p>
                     <p className="text-xs text-muted-foreground">{formatBRLCompacto(e.valor)}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       <span className="inline-flex items-center gap-1 text-muted-foreground">
@@ -451,7 +467,7 @@ function VisaoGeralPage() {
 
         {/* Aging + agenda de prazos */}
         <div className="grid gap-4 lg:grid-cols-3">
-          <section className="card-surface p-4 md:p-5 lg:col-span-2">
+          <section className="rounded-xl border bg-card p-5 md:p-6 lg:col-span-2">
             <CabecalhoSecao
               titulo="Contas por etapa e dias desde a alta"
               descricao="Quanto mais escuro, mais tempo a conta está sem ser enviada ao convênio"
@@ -511,7 +527,7 @@ function VisaoGeralPage() {
             </div>
           </section>
 
-          <section className="card-surface p-4 md:p-5">
+          <section className="rounded-xl border bg-card p-5 md:p-6">
             <CabecalhoSecao
               titulo="Prazos de envio"
               descricao="Próximos 7 dias"
@@ -556,7 +572,7 @@ function VisaoGeralPage() {
 
         {/* Convênios + pendências */}
         <div className="grid gap-4 lg:grid-cols-3">
-          <section className="card-surface p-4 md:p-5 lg:col-span-2">
+          <section className="rounded-xl border bg-card p-5 md:p-6 lg:col-span-2">
             <CabecalhoSecao
               titulo="Convênios"
               descricao="Clique numa linha para filtrar a página pelo convênio"
@@ -602,7 +618,7 @@ function VisaoGeralPage() {
                         </div>
                       </td>
                       <td
-                        className={`py-2 pr-3 text-right font-mono ${x.vencidas > 0 ? "font-semibold text-danger-foreground" : "text-muted-foreground"}`}
+                        className={`py-2 pr-3 text-right font-mono ${x.vencidas > 0 ? "font-medium text-danger-foreground" : "text-muted-foreground"}`}
                       >
                         {x.vencidas}
                       </td>
@@ -631,7 +647,7 @@ function VisaoGeralPage() {
             </div>
           </section>
 
-          <section className="card-surface p-4 md:p-5">
+          <section className="rounded-xl border bg-card p-5 md:p-6">
             <CabecalhoSecao
               titulo="Pendências que travam a conta"
               descricao="Motivo principal de cada conta pendente"
@@ -660,77 +676,72 @@ function VisaoGeralPage() {
           </section>
         </div>
 
-        {/* Prioridades */}
-        <section className="card-surface p-4 md:p-5">
+        {/* Prioridades: lista de trabalho no padrão da fila do Jornada */}
+        <section className="rounded-xl border bg-card p-5 md:p-6">
           <CabecalhoSecao
-            titulo="Prioridades de hoje"
-            descricao="Vencidas primeiro, depois as que vencem em até 3 dias, por valor"
+            titulo="Prioridades"
+            descricao="Contas vencidas e as que vencem em até 3 dias, em ordem de prazo e valor. Comece por cima."
+            acao={
+              <button
+                type="button"
+                onClick={() => navigate({ to: "/fluxo-de-contas" })}
+                className="inline-flex shrink-0 items-center gap-1 text-sm text-primary hover:underline"
+              >
+                Ver esteira <ArrowRight className="size-4" aria-hidden="true" />
+              </button>
+            }
           />
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm">
-              <thead>
-                <tr className="border-b text-left text-xs text-muted-foreground">
-                  <th className="py-2 pr-3 font-medium">Conta</th>
-                  <th className="py-2 pr-3 font-medium">Convênio</th>
-                  <th className="py-2 pr-3 font-medium">Etapa</th>
-                  <th className="py-2 pr-3 font-medium">Prazo</th>
-                  <th className="py-2 pr-3 font-medium">Pendência</th>
-                  <th className="py-2 pr-3 text-right font-medium">Valor</th>
-                  <th className="py-2" />
-                </tr>
-              </thead>
-              <tbody>
-                {prioridades.map((c) => {
-                  const nivel = nivelPrazo(c);
-                  return (
-                    <tr key={c.id} className="border-b last:border-0">
-                      <td className="py-2 pr-3">
-                        <div className="font-medium">{c.id}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {c.tipo === "Honorários médicos" ? c.medico : c.paciente} · {c.hospital}
-                        </div>
-                      </td>
-                      <td className="py-2 pr-3">{rotuloConvenio(c)}</td>
-                      <td className="py-2 pr-3 text-muted-foreground">{stageName(c.stage)}</td>
-                      <td className="py-2 pr-3">
+          {prioridades.length === 0 ? (
+            <div className="mt-4 flex items-center gap-3 rounded-lg bg-ok-bg px-4 py-6 text-sm text-ok">
+              <CheckCircle2 className="size-5" aria-hidden="true" />
+              Nenhuma conta vencida ou perto de vencer com esses filtros.
+            </div>
+          ) : (
+            <ol className="mt-3 divide-y">
+              {prioridades.map((c) => {
+                const vencida = nivelPrazo(c) === "vencido";
+                const pend = pendenciaConta(c);
+                return (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => abrirConta(c.id)}
+                      className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-3 text-left hover:bg-accent/50"
+                    >
+                      <span
+                        className={`h-10 w-1 rounded-full ${vencida ? "bg-bad" : "bg-destaque"}`}
+                        aria-hidden="true"
+                      />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-medium">
+                          {c.tipo === "Honorários médicos" ? c.medico : c.paciente}{" "}
+                          <span className="font-normal text-muted-foreground">
+                            · {c.tipo === "Honorários médicos" ? "honorários" : stageName(c.stage)}
+                          </span>
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                          {c.id} · {rotuloConvenio(c)} · {c.hospital}
+                          {pend ? ` · pendência: ${pend}` : ""}
+                        </span>
+                      </span>
+                      <span className="flex flex-col items-end gap-1">
                         <span
-                          className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium ${
-                            nivel === "vencido"
-                              ? "bg-danger-soft text-danger-foreground"
-                              : "bg-warning-soft text-warning-foreground"
+                          className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                            vencida ? "bg-bad-bg text-bad" : "bg-warn-bg text-warn"
                           }`}
                         >
-                          <AlertTriangle className="size-3" />
                           {situacaoPrazo(c)}
                         </span>
-                      </td>
-                      <td className="py-2 pr-3 text-muted-foreground">
-                        {pendenciaConta(c) ?? "—"}
-                      </td>
-                      <td className="py-2 pr-3 text-right font-mono">{formatBRL(c.valor)}</td>
-                      <td className="py-2 text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="h-7 text-xs"
-                          onClick={() => abrirConta(c.id)}
-                        >
-                          Abrir
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {prioridades.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="py-6 text-center text-muted-foreground">
-                      Nenhuma conta vencida ou perto de vencer com esses filtros.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                        <span className="text-xs tabular-nums text-muted-foreground">
+                          {formatBRL(c.valor)}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </section>
       </div>
     </AppShell>
@@ -748,24 +759,61 @@ function Kpi({
   tom?: "danger" | "warning" | undefined;
   children: ReactNode;
 }) {
-  const borda =
+  // Mesmo cartão do Jornada: o tom pinta ícone e número; o vermelho também tinge o fundo.
+  const casca =
     tom === "danger"
-      ? "border-l-4 border-l-danger"
+      ? "border-bad/40 bg-bad-bg/40 [&_.valor]:text-bad"
       : tom === "warning"
-        ? "border-l-4 border-l-warning"
+        ? "[&_.valor]:text-warn"
         : "";
-  const corLabel =
-    tom === "danger"
-      ? "text-danger-foreground"
-      : tom === "warning"
-        ? "text-warning-foreground"
-        : "text-muted-foreground";
+  const corIcone = tom === "danger" ? "text-bad" : tom === "warning" ? "text-warn" : "";
   return (
-    <div className={`card-surface p-4 ${borda}`}>
-      <div className={`flex items-center gap-2 text-xs font-medium ${corLabel}`}>
-        <Icon className="size-4" /> {label}
-      </div>
-      <div className="mt-2">{children}</div>
+    <div className={`h-full rounded-xl border bg-card p-4 ${casca}`}>
+      <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+        <Icon className={`size-4 ${corIcone}`} aria-hidden="true" />
+        {label}
+      </p>
+      <div className="mt-1">{children}</div>
+    </div>
+  );
+}
+
+const sel =
+  "h-9 min-w-0 rounded-md border border-input bg-card px-2.5 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+
+function Segmento({
+  nome,
+  valor,
+  opcoes,
+  mudar,
+}: {
+  nome: string;
+  valor: string;
+  opcoes: [string, string][];
+  mudar: (v: string) => void;
+}) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label={nome}
+      className="inline-flex h-9 rounded-md border bg-card p-0.5"
+    >
+      {opcoes.map(([v, r]) => (
+        <button
+          key={v}
+          type="button"
+          role="radio"
+          aria-checked={valor === v}
+          onClick={() => mudar(v)}
+          className={`rounded px-2.5 text-sm transition-colors ${
+            valor === v
+              ? "bg-primary text-primary-foreground"
+              : "text-muted-foreground hover:bg-accent"
+          }`}
+        >
+          {r}
+        </button>
+      ))}
     </div>
   );
 }
@@ -784,11 +832,11 @@ function CabecalhoSecao({
   return (
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h3 className="flex items-center gap-2 text-sm font-semibold">
+        <h3 className="flex items-center gap-2 text-base font-medium">
           {Icone && <Icone className="size-4 text-muted-foreground" />}
           {titulo}
         </h3>
-        {descricao && <p className="mt-0.5 text-xs text-muted-foreground">{descricao}</p>}
+        {descricao && <p className="mt-1 text-sm text-muted-foreground">{descricao}</p>}
       </div>
       {acao}
     </div>
@@ -821,41 +869,6 @@ function TooltipAging({
           </p>
         );
       })}
-    </div>
-  );
-}
-
-function Filtro({
-  label,
-  value,
-  onChange,
-  options,
-  rotuloTodos = "Todos",
-  rotular = (o: string) => o,
-}: {
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  options: string[];
-  rotuloTodos?: string;
-  rotular?: (o: string) => string;
-}) {
-  return (
-    <div className="min-w-[150px] flex-1 sm:flex-none">
-      <p className="mb-1 text-xs font-medium text-muted-foreground">{label}</p>
-      <Select value={value} onValueChange={onChange}>
-        <SelectTrigger className="h-9 w-full text-xs sm:w-[180px]">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="todos">{rotuloTodos}</SelectItem>
-          {options.map((o) => (
-            <SelectItem key={o} value={o}>
-              {rotular(o)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
     </div>
   );
 }

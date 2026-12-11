@@ -69,7 +69,10 @@ function GestaoAlertasPage() {
 
   if (!podeGerirAlertas) {
     return (
-      <AppShell title="Gestão de Alertas">
+      <AppShell
+        title="Gestão de Alertas"
+        sub="Regras que avisam quando uma conta fica sem documento, passa de um valor ou se aproxima do prazo."
+      >
         <div className="p-4 md:p-6">
           <div className="card-surface mx-auto max-w-md p-8 text-center">
             <Lock className="mx-auto size-6 text-muted-foreground" />
@@ -90,7 +93,10 @@ function GestaoAlertasPage() {
   const abrirNova = (tipo: TipoRegra = "prazo") => setEdit({ ...novaRegra(), tipo });
 
   return (
-    <AppShell title="Gestão de Alertas">
+    <AppShell
+      title="Gestão de Alertas"
+      sub="Regras que avisam quando uma conta fica sem documento, passa de um valor ou se aproxima do prazo."
+    >
       <div className="space-y-5 p-4 md:p-6">
         <div className="card-surface flex flex-wrap items-center justify-between gap-3 p-4 md:p-5">
           <div className="max-w-2xl">

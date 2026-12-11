@@ -293,7 +293,10 @@ function FluxoPage() {
   };
 
   return (
-    <AppShell title="Fluxo de Contas">
+    <AppShell
+      title="Fluxo de Contas"
+      sub="A conta anda uma etapa por vez; para devolver à etapa anterior, é preciso justificar."
+    >
       <div className="flex flex-wrap items-center justify-center gap-2 border-b border-border bg-card px-4 py-3 md:px-6 [&>*]:min-w-[170px] [&>*]:flex-1">
         <div className="flex h-9 items-center justify-center gap-2 rounded-md border border-input px-3">
           <Switch

@@ -165,7 +165,10 @@ function ProdutividadePage() {
   const devolvidas = filtradas.filter((c) => c.historico.some((h) => h.justificativa));
 
   return (
-    <AppShell title="Produtividade e metas">
+    <AppShell
+      title="Produtividade e metas"
+      sub="Faturamento diário contra a meta e o desempenho de cada assistente."
+    >
       <div className="space-y-5 p-4 md:p-6">
         <div
           className={`card-surface grid gap-3 p-4 sm:grid-cols-2 ${
