@@ -27,6 +27,7 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAppStore } from "@/lib/app-store";
+import { CONTAS_POS, REPASSES, situacaoRepasse } from "@/lib/pos-faturamento";
 import {
   CONVENIOS,
   FATURADAS_MES,
@@ -219,6 +220,21 @@ function VisaoGeralPage() {
   )
     .map(([motivo, v]) => ({ motivo, ...v }))
     .sort((a, b) => b.qtd - a.qtd || b.valor - a.valor);
+
+  // ---------- Depois do envio (mock do pós-faturamento) ----------
+  const pos = {
+    aguardando: CONTAS_POS.filter((c) => c.etapa === "enviada").reduce(
+      (t, c) => t + c.valorApresentado,
+      0,
+    ),
+    glosasATratar: CONTAS_POS.filter((c) => c.situacaoGlosa === "a-tratar").length,
+    valorATratar: CONTAS_POS.filter((c) => c.situacaoGlosa === "a-tratar").reduce(
+      (t, c) => t + c.valorGlosado,
+      0,
+    ),
+    emRecurso: CONTAS_POS.filter((c) => c.situacaoGlosa === "em-recurso").length,
+    repassesBloqueados: REPASSES.filter((r) => situacaoRepasse(r) === "bloqueado").length,
+  };
 
   // ---------- Prioridades ----------
   const prioridades = [...vencidas, ...proximas]
@@ -463,6 +479,38 @@ function VisaoGeralPage() {
               );
             })}
           </ol>
+        </section>
+
+        {/* Depois do envio: ponte para o pós-faturamento (glosa e repasse) */}
+        <section className="rounded-xl border bg-card p-5 md:p-6">
+          <CabecalhoSecao
+            titulo="Depois do envio"
+            descricao="Retorno do convênio, glosas e repasse ao médico"
+            acao={
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 text-xs"
+                onClick={() => navigate({ to: "/pos-faturamento" })}
+              >
+                Abrir pós-faturamento <ArrowRight className="size-3.5" />
+              </Button>
+            }
+          />
+          <dl className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <ResumoPos rotulo="Aguardando retorno" valor={formatBRLCompacto(pos.aguardando)} />
+            <ResumoPos
+              rotulo="Glosas a tratar"
+              valor={`${pos.glosasATratar} · ${formatBRLCompacto(pos.valorATratar)}`}
+              tom={pos.glosasATratar > 0 ? "text-bad" : undefined}
+            />
+            <ResumoPos rotulo="Em recurso" valor={`${pos.emRecurso} contas`} />
+            <ResumoPos
+              rotulo="Repasse bloqueado sem NF"
+              valor={`${pos.repassesBloqueados} médicos`}
+              tom={pos.repassesBloqueados > 0 ? "text-warn" : undefined}
+            />
+          </dl>
         </section>
 
         {/* Aging + agenda de prazos */}
@@ -869,6 +917,23 @@ function TooltipAging({
           </p>
         );
       })}
+    </div>
+  );
+}
+
+function ResumoPos({
+  rotulo,
+  valor,
+  tom,
+}: {
+  rotulo: string;
+  valor: string;
+  tom?: string | undefined;
+}) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+      <dd className={`mt-1 text-xl font-medium tabular-nums ${tom ?? ""}`}>{valor}</dd>
     </div>
   );
 }

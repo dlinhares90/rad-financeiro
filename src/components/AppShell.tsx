@@ -4,6 +4,7 @@ import {
   BellRing,
   Columns3,
   Database,
+  HandCoins,
   LayoutDashboard,
   LogOut,
   Settings,
@@ -12,6 +13,7 @@ import {
 import type { ReactNode } from "react";
 import { ContaDetalhesDialog } from "@/components/ContaDetalhesDialog";
 import { HOJE, nivelPrazo } from "@/lib/mock-data";
+import { CONTAS_POS } from "@/lib/pos-faturamento";
 import { useAppStore } from "@/lib/app-store";
 import {
   DropdownMenu,
@@ -32,6 +34,7 @@ import {
 const nav = [
   { to: "/", label: "Visão geral", icon: LayoutDashboard },
   { to: "/fluxo-de-contas", label: "Fluxo de Contas", icon: Columns3 },
+  { to: "/pos-faturamento", label: "Pós-faturamento e repasse", icon: HandCoins },
   { to: "/produtividade", label: "Produtividade e metas", icon: Target },
   { to: "/gestao-de-alertas", label: "Gestão de Alertas", icon: BellRing, soAdmin: true },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
@@ -96,6 +99,7 @@ export function AppShell({
   const navigate = useNavigate();
   const naoLidas = notificacoes.filter((n) => !n.lida).length;
   const vencidas = contas.filter((c) => nivelPrazo(c) === "vencido").length;
+  const glosasATratar = CONTAS_POS.filter((c) => c.situacaoGlosa === "a-tratar").length;
   const setor = setores.find((s) => s.id === usuarioAtual.setorId)?.nome ?? "—";
   const iniciais = usuarioAtual.nome
     .split(" ")
@@ -112,7 +116,12 @@ export function AppShell({
             .filter((item) => !("soAdmin" in item) || podeGerirAlertas)
             .map((item) => {
               const ativo = pathname === item.to;
-              const badge = item.to === "/fluxo-de-contas" && vencidas > 0 ? vencidas : null;
+              const badge =
+                item.to === "/fluxo-de-contas" && vencidas > 0
+                  ? vencidas
+                  : item.to === "/pos-faturamento" && glosasATratar > 0
+                    ? glosasATratar
+                    : null;
               return (
                 <Link
                   key={item.to}
@@ -127,8 +136,11 @@ export function AppShell({
                   {badge && (
                     <span
                       className="rounded-full bg-destaque px-2 text-xs font-medium text-white"
-                      aria-label={`${badge} contas vencidas`}
-                      title={`${badge} contas com prazo de envio vencido`}
+                      title={
+                        item.to === "/pos-faturamento"
+                          ? `${badge} glosas a tratar`
+                          : `${badge} contas com prazo de envio vencido`
+                      }
                     >
                       {badge}
                     </span>

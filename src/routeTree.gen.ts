@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as FluxoDeContasRouteImport } from './routes/fluxo-de-contas'
 import { Route as GestaoDeAlertasRouteImport } from './routes/gestao-de-alertas'
+import { Route as PosFaturamentoRouteImport } from './routes/pos-faturamento'
 import { Route as ProdutividadeRouteImport } from './routes/produtividade'
 
 const IndexRoute = IndexRouteImport.update({
@@ -35,6 +36,11 @@ const GestaoDeAlertasRoute = GestaoDeAlertasRouteImport.update({
   path: '/gestao-de-alertas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PosFaturamentoRoute = PosFaturamentoRouteImport.update({
+  id: '/pos-faturamento',
+  path: '/pos-faturamento',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProdutividadeRoute = ProdutividadeRouteImport.update({
   id: '/produtividade',
   path: '/produtividade',
@@ -46,6 +52,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/fluxo-de-contas': typeof FluxoDeContasRoute
   '/gestao-de-alertas': typeof GestaoDeAlertasRoute
+  '/pos-faturamento': typeof PosFaturamentoRoute
   '/produtividade': typeof ProdutividadeRoute
 }
 export interface FileRoutesByTo {
@@ -53,6 +60,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/fluxo-de-contas': typeof FluxoDeContasRoute
   '/gestao-de-alertas': typeof GestaoDeAlertasRoute
+  '/pos-faturamento': typeof PosFaturamentoRoute
   '/produtividade': typeof ProdutividadeRoute
 }
 export interface FileRoutesById {
@@ -61,6 +69,7 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/fluxo-de-contas': typeof FluxoDeContasRoute
   '/gestao-de-alertas': typeof GestaoDeAlertasRoute
+  '/pos-faturamento': typeof PosFaturamentoRoute
   '/produtividade': typeof ProdutividadeRoute
 }
 export interface FileRouteTypes {
@@ -70,6 +79,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/fluxo-de-contas'
     | '/gestao-de-alertas'
+    | '/pos-faturamento'
     | '/produtividade'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -77,6 +87,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/fluxo-de-contas'
     | '/gestao-de-alertas'
+    | '/pos-faturamento'
     | '/produtividade'
   id:
     | '__root__'
@@ -84,6 +95,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/fluxo-de-contas'
     | '/gestao-de-alertas'
+    | '/pos-faturamento'
     | '/produtividade'
   fileRoutesById: FileRoutesById
 }
@@ -92,6 +104,7 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   FluxoDeContasRoute: typeof FluxoDeContasRoute
   GestaoDeAlertasRoute: typeof GestaoDeAlertasRoute
+  PosFaturamentoRoute: typeof PosFaturamentoRoute
   ProdutividadeRoute: typeof ProdutividadeRoute
 }
 
@@ -125,6 +138,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GestaoDeAlertasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pos-faturamento': {
+      id: '/pos-faturamento'
+      path: '/pos-faturamento'
+      fullPath: '/pos-faturamento'
+      preLoaderRoute: typeof PosFaturamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/produtividade': {
       id: '/produtividade'
       path: '/produtividade'
@@ -140,6 +160,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   FluxoDeContasRoute: FluxoDeContasRoute,
   GestaoDeAlertasRoute: GestaoDeAlertasRoute,
+  PosFaturamentoRoute: PosFaturamentoRoute,
   ProdutividadeRoute: ProdutividadeRoute,
 }
 export const routeTree = rootRouteImport
